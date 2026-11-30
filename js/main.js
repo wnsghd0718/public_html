@@ -18,7 +18,7 @@
       : `<button class="thumb" type="button" data-detail="${esc(p.id)}" aria-label="${esc(p.title)} 제작 과정 보기"><img src="${esc(p.thumb)}" alt="${alt}" loading="lazy"></button>`;
     const facts = (p.facts || []).map(([k, v]) => `<li><b>${esc(k)}</b><span>${esc(v)}</span></li>`).join("");
     const links = (p.links || [])
-      .map((l) => `<a class="link" href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener"' : ""}${l.download ? ` download="${esc(l.download)}"` : ""}>${esc(l.text)} <span aria-hidden="true">${l.download ? "↓" : "↗"}</span></a>`).join("");
+      .map((l) => l.gallery ? `<button class="link link-strong" type="button" data-gallery="${esc(l.gallery)}">${esc(l.text)} <span aria-hidden="true">▤</span></button>` : `<a class="link" href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener"' : ""}${l.download ? ` download="${esc(l.download)}"` : ""}>${esc(l.text)} <span aria-hidden="true">${l.download ? "↓" : "↗"}</span></a>`).join("");
     const play = p.video ? `<button class="link" type="button" data-video="${esc(p.video)}" data-title="${esc(p.title)}">영상 보기 <span aria-hidden="true">▶</span></button>` : "";
     const more = p.detail ? `<button class="link link-more" type="button" data-detail="${esc(p.id)}">제작 과정 <span aria-hidden="true">+</span></button>` : "";
     return `<article class="card spot" data-type="${esc(p.type)}">
@@ -87,7 +87,7 @@
     if (d.notes) h += sec(no(), "만들며 배운 점", `<ul class="dt-notes">${d.notes.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>`);
     const acts = [];
     if (p.video) acts.push(`<button class="btn btn-line" type="button" data-video="${esc(p.video)}" data-title="${esc(p.title)}">영상 보기 ▶</button>`);
-    (p.links || []).forEach((l) => acts.push(`<a class="btn btn-line" href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener"' : ""}${l.download ? ` download="${esc(l.download)}"` : ""}>${esc(l.text)} ${l.download ? "↓" : "↗"}</a>`));
+    (p.links || []).forEach((l) => acts.push(l.gallery ? `<button class="btn btn-solid" type="button" data-gallery="${esc(l.gallery)}">${esc(l.text)}</button>` : `<a class="btn btn-line" href="${esc(l.href)}"${l.external ? ' target="_blank" rel="noopener"' : ""}${l.download ? ` download="${esc(l.download)}"` : ""}>${esc(l.text)} ${l.download ? "↓" : "↗"}</a>`));
     if (id === "semi") acts.push(`<button class="btn btn-line" type="button" data-gallery="report">보고서 넘겨 보기</button>`, `<button class="btn btn-line" type="button" data-gallery="deck">발표자료 넘겨 보기</button>`);
     if (acts.length) h += `<div class="dt-acts">${acts.join("")}</div>`;
     $("#detailKicker").textContent = d.kicker || "";
@@ -99,6 +99,7 @@
   // ---------- 6) 보고서·발표자료 넘겨 보기 ----------
   const GALLERIES = {
     report: { title: "보고서 — 이번엔 다를까?", pages: Array.from({ length: 9 }, (_, i) => `assets/preview/report/p-${i + 1}.jpg`) },
+    fc: { title: "FC 인력계획 보고서", pages: Array.from({ length: 13 }, (_, i) => `assets/preview/fc/p-${String(i + 1).padStart(2, "0")}.jpg`) },
     deck: { title: "발표자료 — 16장", pages: Array.from({ length: 16 }, (_, i) => `assets/preview/deck/s-${String(i + 1).padStart(2, "0")}.jpg`) }
   };
   const vw = $("#viewer"), vImg = $("#viewerImg"), vThumbs = $("#viewerThumbs");
@@ -152,6 +153,43 @@
     document.dispatchEvent(new Event("themechange"));
     try { localStorage.setItem("theme", root.dataset.theme); } catch (e) {}
   });
+
+  // ---------- 8-1) 배경음악 ----------
+  const bgm = $("#bgm"), bgmBtn = $("#bgmBtn");
+  if (bgm && bgmBtn) {
+    const TARGET = 0.32;
+    let fadeT = null;
+    const fade = (to, ms, done) => {
+      clearInterval(fadeT);
+      const from = bgm.volume, t0 = performance.now();
+      fadeT = setInterval(() => {
+        const k = Math.min(1, (performance.now() - t0) / ms);
+        bgm.volume = from + (to - from) * k;
+        if (k >= 1) { clearInterval(fadeT); done && done(); }
+      }, 30);
+    };
+    const setUI = (on) => {
+      bgmBtn.classList.toggle("is-on", on);
+      bgmBtn.setAttribute("aria-pressed", on);
+      bgmBtn.setAttribute("aria-label", on ? "배경음악 끄기" : "배경음악 켜기");
+      bgmBtn.querySelector(".bgm-label").textContent = on ? "음악 끄기" : "음악 켜기";
+    };
+    const play = () => { bgm.volume = 0; return bgm.play().then(() => { setUI(true); fade(TARGET, 1600); }).catch(() => setUI(false)); };
+    const stop = () => { setUI(false); fade(0, 600, () => bgm.pause()); };
+    const save = (v) => { try { localStorage.setItem("bgm", v); } catch (e) {} };
+    bgmBtn.addEventListener("click", () => { if (bgm.paused || !bgmBtn.classList.contains("is-on")) { play(); save("on"); } else { stop(); save("off"); } });
+    // 이전에 켜 두었다면 첫 클릭/터치 때 이어서 재생 (브라우저 자동재생 정책)
+    let pref = null; try { pref = localStorage.getItem("bgm"); } catch (e) {}
+    if (pref === "on") {
+      const resume = (e) => { if (e.target.closest && e.target.closest("#bgmBtn")) return; if (bgm.paused) play(); };
+      document.addEventListener("pointerdown", resume, { once: true, capture: true });
+    }
+    document.addEventListener("visibilitychange", () => { if (document.hidden && !bgm.paused) bgm.pause(); else if (!document.hidden && bgmBtn.classList.contains("is-on")) bgm.play().catch(() => {}); });
+    // 영상 재생 중에는 음악 줄이기
+    const pv = $("#playerVideo");
+    pv.addEventListener("play", () => { if (!bgm.paused) fade(0.04, 400); });
+    pv.addEventListener("pause", () => { if (bgmBtn.classList.contains("is-on")) fade(TARGET, 800); });
+  }
 
   // ---------- 9) 모바일 메뉴 ----------
   const menuBtn = $("#menuBtn"), nav = $("#nav");

@@ -50,10 +50,12 @@ const PROJECTS = [
       ["73.6%", "부하율 1.2를 넘은 날 중 SLA 목표(99%) 미달 비율"],
       ["1.42배 vs 1.16배", "프로모션 기간 물량 증가 vs 계획 인원 증가"]
     ],
-    thumb: "assets/img/fc-thumb.jpg",
-    thumbAlt: "부하율과 SLA의 관계를 보여 주는 산점도",
+    thumb: "assets/img/fc-cover-thumb.jpg",
+    thumbAlt: "보고서 표지: 물류 선반과 부하율 1.2 기준선을 넘어 올라가는 선",
     links: [
-      { text: "웹 이북 보기", href: "https://ubiquitous-kringle-e53fc9.netlify.app", external: true }
+      { text: "보고서 전체 보기", gallery: "fc" },
+      { text: "PDF", href: "assets/docs/fc-report.pdf", download: "20212954_FC인력계획_SLA분석보고서.pdf" },
+      { text: "웹 이북", href: "https://ubiquitous-kringle-e53fc9.netlify.app", external: true }
     ],
     detail: {
       kicker: "데이터 분석 · 2026.11",
@@ -69,7 +71,7 @@ const PROJECTS = [
         ["작게 시험하기", "10행 샘플로 코드를 먼저 만들고, Colab에서 2,730행 전체로 실행"],
         ["그래프 12장", "요일·기간·날씨·부하율·근속별로 시각화하고 결정나무로 붕괴 규칙 추출"],
         ["보고서와 대조", "보고서 초안을 쓰고 Gemini 보완본과 대조해 최종본 작성, 모든 수치를 실행 결과와 재대조"],
-        ["웹 이북 배포", "보고서를 웹 이북으로 만들어 GitHub과 Netlify로 공개"]
+        ["AI 표지와 공개", "생성형 AI(Claude)로 물류 선반과 부하율 1.2 기준선을 그린 표지를 만들어 보고서 앞에 붙이고, 보고서 전체(PDF 13쪽)와 웹 이북으로 공개"]
       ],
       gallery: ["assets/img/fc-fig06-dark.jpg", "assets/img/fc-fig11-dark.jpg"],
       galleryNote: "분석 그래프 12장 중 2장: 부하율–SLA 산점도, 부하율 × 기간유형 히트맵",
